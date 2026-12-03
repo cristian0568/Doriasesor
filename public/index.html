@@ -1,0 +1,1559 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Doriasesor</title>
+  <style>
+    :root {
+      --navy: #082b50;
+      --navy2: #0b5587;
+      --gold: #f2a51a;
+      --ink: #173852;
+      --muted: #6f8394;
+      --line: #dde6ec;
+      --bg: #f4f7fa;
+      --green: #287050;
+      --red: #a8453e;
+      --shadow: 0 14px 40px rgba(16, 49, 78, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      min-height: 100%;
+      font-family: Inter, Arial, sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+    }
+
+    button,
+    input,
+    select,
+    textarea {
+      font: inherit;
+    }
+
+    button,
+    select {
+      cursor: pointer;
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.6;
+    }
+
+    .login {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 0.9fr 1.1fr;
+    }
+
+    .login-brand {
+      position: relative;
+      overflow: hidden;
+      background: var(--navy);
+      padding: 54px 64px;
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .login-brand:after {
+      content: "";
+      position: absolute;
+      width: 420px;
+      height: 420px;
+      border: 75px solid rgba(255, 255, 255, 0.035);
+      border-radius: 50%;
+      right: -180px;
+      top: -180px;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 800;
+    }
+
+    .logo-mark {
+      display: grid;
+      place-items: center;
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: var(--gold);
+      color: var(--navy);
+      font-size: 21px;
+    }
+
+    .logo small {
+      display: block;
+      color: var(--gold);
+      font-size: 10px;
+      letter-spacing: 0.2em;
+      margin-top: 3px;
+    }
+
+    .hero {
+      position: relative;
+      margin: auto 0;
+      max-width: 550px;
+    }
+
+    .eyebrow {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      color: var(--gold);
+    }
+
+    .hero h1 {
+      font-size: 46px;
+      line-height: 1.08;
+      letter-spacing: -0.04em;
+      margin: 18px 0;
+    }
+
+    .hero p {
+      color: #bcd0e1;
+      line-height: 1.7;
+    }
+
+    .copyright {
+      font-size: 11px;
+      color: #7899b5;
+    }
+
+    .login-side {
+      display: grid;
+      place-items: center;
+      padding: 30px;
+    }
+
+    .login-wrap {
+      width: 100%;
+      max-width: 470px;
+    }
+
+    .card {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .login-card {
+      padding: 38px;
+    }
+
+    .login-card h2 {
+      font-size: 29px;
+      margin: 8px 0;
+    }
+
+    .login-card > p {
+      color: var(--muted);
+      font-size: 14px;
+      margin-bottom: 20px;
+    }
+
+    .field {
+      display: block;
+      margin-bottom: 18px;
+    }
+
+    .field span {
+      display: block;
+      font-size: 12px;
+      font-weight: 800;
+      color: #496176;
+      margin-bottom: 8px;
+    }
+
+    .control {
+      width: 100%;
+      padding: 13px 14px;
+      border: 1px solid #d5dfe6;
+      border-radius: 11px;
+      background: #fff;
+      color: var(--ink);
+      outline: none;
+    }
+
+    .control:focus {
+      border-color: #3b83ad;
+      box-shadow: 0 0 0 3px #dcecf5;
+    }
+
+    .btn {
+      border: 0;
+      border-radius: 11px;
+      padding: 12px 18px;
+      font-weight: 800;
+      font-size: 13px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn-primary {
+      background: var(--navy2);
+      color: #fff;
+      box-shadow: 0 5px 15px rgba(11, 85, 135, 0.15);
+    }
+
+    .btn-primary:hover {
+      background: #073f68;
+    }
+
+    .btn-secondary {
+      background: #fff;
+      color: #35536c;
+      border: 1px solid #ced9e1;
+    }
+
+    .btn-danger {
+      background: #b74740;
+      color: #fff;
+    }
+
+    .btn-block {
+      width: 100%;
+    }
+
+    .error {
+      background: #fff3f2;
+      color: #a63c35;
+      border: 1px solid #efc2be;
+      padding: 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      margin-bottom: 16px;
+    }
+
+    .notice {
+      background: #fff9ec;
+      border: 1px solid #f2d597;
+      color: #74551a;
+      padding: 14px;
+      border-radius: 11px;
+      font-size: 13px;
+      margin: 16px 0;
+    }
+
+    .app {
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      position: fixed;
+      z-index: 30;
+      inset: 0 auto 0 0;
+      width: 268px;
+      background: var(--navy);
+      padding: 25px 20px;
+      display: flex;
+      flex-direction: column;
+      color: #fff;
+    }
+
+    .sidebar .logo {
+      margin: 0 8px 42px;
+    }
+
+    .nav-label {
+      font-size: 10px;
+      color: #83a2bf;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      padding: 0 12px;
+      margin-bottom: 9px;
+    }
+
+    .nav button {
+      width: 100%;
+      border: 0;
+      background: transparent;
+      color: #b8cbdb;
+      text-align: left;
+      padding: 12px;
+      border-radius: 11px;
+      font-weight: 700;
+      margin-bottom: 5px;
+    }
+
+    .nav button.active,
+    .nav button:hover {
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+      box-shadow: inset 3px 0 var(--gold);
+    }
+
+    .logout {
+      margin-top: auto;
+      border: 0;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      background: none;
+      color: #b8cbdb;
+      padding: 20px 12px 0;
+      text-align: left;
+    }
+
+    .page {
+      margin-left: 268px;
+    }
+
+    .topbar {
+      height: 82px;
+      background: #fff;
+      border-bottom: 1px solid #e5eaf0;
+      padding: 0 38px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .topbar h1 {
+      font-size: 23px;
+      margin: 0;
+    }
+
+    .topbar p {
+      font-size: 12px;
+      color: var(--muted);
+      margin: 4px 0 0;
+    }
+
+    .profile {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-align: right;
+    }
+
+    .profile b {
+      font-size: 13px;
+    }
+
+    .profile small {
+      display: block;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: #dceaf4;
+      color: #0a4776;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .content {
+      padding: 34px 38px;
+    }
+
+    .menu-btn {
+      display: none;
+      border: 0;
+      background: none;
+      font-size: 22px;
+    }
+
+    .banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      padding: 18px 20px;
+      border: 1px solid #cfe0eb;
+      background: #eaf3f8;
+      border-radius: 14px;
+      margin-bottom: 22px;
+    }
+
+    .banner p {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    .filters {
+      padding: 20px;
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 16px;
+      align-items: end;
+      margin-bottom: 25px;
+    }
+
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: end;
+      margin: 22px 0 18px;
+    }
+
+    .section-head h2 {
+      font-size: 18px;
+      margin: 0;
+    }
+
+    .section-head p {
+      font-size: 12px;
+      color: var(--muted);
+      margin: 5px 0 0;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+
+    .schedule {
+      padding: 22px;
+      transition: 0.2s;
+    }
+
+    .schedule:hover {
+      transform: translateY(-2px);
+      border-color: #9db9ce;
+    }
+
+    .schedule.off {
+      opacity: 0.68;
+    }
+
+    .schedule h3 {
+      font-size: 16px;
+      min-height: 38px;
+      margin: 18px 0 6px;
+    }
+
+    .schedule > p {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 100px;
+      padding: 6px 9px;
+      font-size: 10px;
+      font-weight: 800;
+      background: #e1f0f5;
+      color: #17647d;
+    }
+
+    .badge.purple {
+      background: #ede8f7;
+      color: #665291;
+    }
+
+    .details {
+      border-top: 1px solid #e9eef2;
+      margin-top: 18px;
+      padding-top: 16px;
+      font-size: 13px;
+      color: #405b72;
+      line-height: 2;
+    }
+
+    .schedule-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 15px;
+    }
+
+    .available {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--green);
+    }
+
+    .unavailable {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--red);
+    }
+
+    .empty {
+      text-align: center;
+      padding: 65px 25px;
+      border: 1px dashed #cad7e0;
+    }
+
+    .empty h2 {
+      font-size: 18px;
+      margin: 16px 0 7px;
+    }
+
+    .empty p {
+      max-width: 500px;
+      margin: auto;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .summary {
+      max-width: 820px;
+      margin: auto;
+      overflow: hidden;
+    }
+
+    .summary-head {
+      padding: 22px 28px;
+      background: #f8fafc;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .summary-head h2 {
+      margin: 7px 0 0;
+    }
+
+    .summary-body {
+      padding: 28px;
+    }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 22px;
+      padding: 20px;
+      border: 1px solid #e6ebef;
+      border-radius: 14px;
+    }
+
+    .info small {
+      display: block;
+      color: #8292a0;
+      text-transform: uppercase;
+      font-weight: 800;
+      font-size: 10px;
+      letter-spacing: 0.06em;
+    }
+
+    .info b {
+      display: block;
+      margin-top: 6px;
+      font-size: 13px;
+    }
+
+    .actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .code {
+      font-family: monospace;
+      font-weight: 800;
+      font-size: 19px;
+      letter-spacing: 0.1em;
+      white-space: nowrap;
+    }
+
+    .code-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 15px;
+      background: #f5f8fa;
+      border: 1px solid var(--line);
+      padding: 14px 18px;
+      border-radius: 12px;
+    }
+
+    .table-wrap {
+      overflow: auto;
+    }
+
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 720px;
+    }
+
+    .data-table th {
+      background: #f7f9fb;
+      color: #738698;
+      text-transform: uppercase;
+      font-size: 10px;
+      letter-spacing: 0.06em;
+      text-align: left;
+      padding: 15px;
+    }
+
+    .data-table td {
+      padding: 16px 15px;
+      border-top: 1px solid #edf0f3;
+      font-size: 13px;
+    }
+
+    .status {
+      border-radius: 100px;
+      padding: 5px 9px;
+      font-size: 10px;
+      font-weight: 800;
+    }
+
+    .pending {
+      background: #fff3d6;
+      color: #976a11;
+    }
+
+    .done {
+      background: #dff2e8;
+      color: #287050;
+    }
+
+    .cancelled {
+      background: #fbe6e4;
+      color: #a5453f;
+    }
+
+    .tabs {
+      display: flex;
+      overflow: auto;
+      border-bottom: 1px solid #dce5eb;
+      margin: 20px 0;
+    }
+
+    .tab {
+      border: 0;
+      background: none;
+      padding: 13px 18px;
+      color: #718493;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .tab.active {
+      color: var(--navy2);
+      border-bottom: 3px solid var(--gold);
+    }
+
+    .session {
+      padding: 22px;
+      margin-bottom: 14px;
+      display: grid;
+      grid-template-columns: 1fr 1.2fr;
+      gap: 22px;
+    }
+
+    .session-side {
+      border-left: 1px solid #e7ebef;
+      padding-left: 22px;
+    }
+
+    .session h3 {
+      margin: 0;
+      font-size: 15px;
+    }
+
+    .session p {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .inline {
+      display: flex;
+      gap: 9px;
+    }
+
+    .admin-row {
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      gap: 18px;
+      margin-bottom: 22px;
+    }
+
+    .admin-filters {
+      padding: 22px;
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 12px;
+      align-items: end;
+    }
+
+    .quick {
+      padding: 22px;
+    }
+
+    .connect {
+      max-width: 680px;
+      margin: auto;
+    }
+
+    .connect-main {
+      padding: 34px;
+    }
+
+    .modal-bg {
+      position: fixed;
+      z-index: 100;
+      inset: 0;
+      background: rgba(6, 27, 49, 0.6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      overflow-y: auto;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 640px;
+      max-height: 92vh;
+      overflow-y: auto;
+      background: #fff;
+      border-radius: 17px;
+      padding: 24px 28px;
+      box-shadow: 0 25px 70px rgba(0, 0, 0, 0.25);
+    }
+
+    .modal h3 {
+      margin-top: 0;
+      margin-bottom: 18px;
+    }
+
+    .modal-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .modal-grid .full {
+      grid-column: 1 / -1;
+    }
+
+    .modal-grid .field {
+      margin-bottom: 0;
+    }
+
+    @media (max-width: 1000px) {
+      .login {
+        grid-template-columns: 1fr;
+      }
+
+      .login-brand {
+        display: none;
+      }
+
+      .grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .admin-row {
+        grid-template-columns: 1fr;
+      }
+
+      .session {
+        grid-template-columns: 1fr;
+      }
+
+      .session-side {
+        border: 0;
+        border-top: 1px solid #e7ebef;
+        padding: 18px 0 0;
+      }
+    }
+
+    @media (max-width: 760px) {
+      .sidebar {
+        transform: translateX(-100%);
+        transition: 0.2s;
+      }
+
+      .sidebar.open {
+        transform: translateX(0);
+      }
+
+      .page {
+        margin-left: 0;
+      }
+
+      .menu-btn {
+        display: block;
+      }
+
+      .topbar {
+        padding: 0 18px;
+      }
+
+      .topbar > div:first-child {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .topbar p,
+      .profile > div:first-child {
+        display: none;
+      }
+
+      .content {
+        padding: 22px 16px;
+      }
+
+      .filters,
+      .admin-filters {
+        grid-template-columns: 1fr;
+      }
+
+      .grid {
+        grid-template-columns: 1fr;
+      }
+
+      .info-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .banner {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .modal-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <div id="modal"></div>
+
+  <script>
+    const API = '../api';
+    let schedules = [];
+    let myAppointments = [];
+    let advisorData = { sesiones: [], materias: [] };
+    let adminData = { reporte: [], materias: [], usuarios: [] };
+
+    const state = {
+      screen: 'login',
+      user: null,
+      systemStatus: {
+        asesores: 0,
+        alumnos: 0,
+        habilitado_usuarios: false
+      },
+      subject: '',
+      teacher: 'Todos los asesores',
+      selected: null,
+      accountType: 'Alumno',
+      telegram: false,
+      telegramCode: 'Generando...'
+    };
+
+    const nav = {
+      Alumno: [
+        ['appointments', 'Mis citas'],
+        ['telegram', 'Conectar Telegram']
+      ],
+      Asesor: [
+        ['advisor', 'Agenda y asistencia'],
+        ['telegram', 'Conectar Telegram']
+      ],
+      Administrador: [
+        ['accounts', 'Gestión de cuentas'],
+        ['admin', 'Reportes y materias'],
+        ['telegram', 'Conectar Telegram']
+      ]
+    };
+
+    const titles = {
+      appointments: ['Mis citas', 'Consulta y administra tus asesorías programadas'],
+      search: ['Nueva cita', 'Busca un horario disponible por materia y asesor'],
+      confirm: ['Confirmar reserva', 'Revisa los datos antes de confirmar'],
+      advisor: ['Agenda y asistencia', 'Gestiona tus próximas asesorías'],
+      admin: ['Reportes y materias', 'Indicadores generales y catálogo de materias'],
+      accounts: ['Gestión de cuentas', 'Da de alta alumnos y asesores en la plataforma'],
+      telegram: ['Conectar Telegram', 'Vincula tu cuenta con Doriasesor']
+    };
+
+    function logo() {
+      return '<div class="logo"><span class="logo-mark">DA</span><span>Doriasesor<small>UPSLP</small></span></div>';
+    }
+
+    async function checkSystemStatus() {
+      try {
+        const res = await fetch(`${API}/auth.php?action=status`);
+        if (res.ok) {
+          state.systemStatus = await res.json();
+        }
+      } catch (e) {
+        console.error('Error al verificar estado del sistema:', e);
+      }
+      render();
+    }
+
+    async function setScreen(screen) {
+      state.screen = screen;
+      if (screen === 'search') await loadSchedules();
+      if (screen === 'appointments') await loadMyAppointments();
+      if (screen === 'advisor') await loadAdvisorAgenda();
+      if (screen === 'admin' || screen === 'accounts') await loadAdminData();
+      if (screen === 'telegram') await generateTelegramCode();
+      render();
+    }
+
+    async function handleAuth(event) {
+      event.preventDefault();
+      const errorBox = document.getElementById('login-error');
+      const correo = document.getElementById('email').value.trim().toLowerCase();
+      const password = document.getElementById('password').value;
+
+      const res = await fetch(`${API}/auth.php?action=login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ correo, password })
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        errorBox.innerHTML = `<div class="error">${data.error}</div>`;
+        return;
+      }
+
+      state.user = data;
+      state.telegram = Boolean(data.telegram_chat_id);
+
+      if (data.rol === 'Administrador') {
+        await setScreen('accounts');
+      } else if (data.rol === 'Asesor') {
+        await setScreen('advisor');
+      } else if (data.rol === 'Alumno') {
+        await setScreen('appointments');
+      }
+    }
+
+    async function logout() {
+      await fetch(`${API}/auth.php?action=logout`);
+      state.user = null;
+      state.screen = 'login';
+      await checkSystemStatus();
+    }
+
+    async function loadSchedules() {
+      const res = await fetch(`${API}/horarios.php?tipo=alumno`);
+      schedules = await res.json();
+    }
+
+    async function loadMyAppointments() {
+      const res = await fetch(`${API}/horarios.php?tipo=mis_citas`);
+      myAppointments = await res.json();
+    }
+
+    async function loadAdvisorAgenda() {
+      const res = await fetch(`${API}/horarios.php?tipo=agenda_asesor`);
+      advisorData = await res.json();
+    }
+
+    async function loadAdminData() {
+      const inicio = document.getElementById('f-inicio')?.value || '2025-01-01';
+      const fin = document.getElementById('f-fin')?.value || '2027-12-31';
+      const res = await fetch(`${API}/admin.php?inicio=${inicio}&fin=${fin}`);
+      adminData = await res.json();
+    }
+
+    async function generateTelegramCode() {
+      const statusRes = await fetch(`${API}/telegram_code.php`);
+      const statusData = await statusRes.json();
+      state.telegram = statusData.vinculado;
+      if (statusData.codigo) {
+        state.telegramCode = statusData.codigo;
+      } else {
+        const res = await fetch(`${API}/telegram_code.php`, { method: 'POST' });
+        const data = await res.json();
+        state.telegramCode = data.codigo;
+      }
+    }
+
+    function renderLogin() {
+      const { habilitado_usuarios } = state.systemStatus;
+
+      const initialNotice = !habilitado_usuarios
+        ? `
+          <div style="margin-bottom:14px"><span class="badge">Solo Administrador disponible</span></div>
+          <div class="notice" style="margin-top:0;margin-bottom:20px">
+            <b>Modo de configuración inicial:</b> Aún no hay cuentas de alumnos ni asesores registradas.
+            Inicia sesión como <b>Administrador</b> para dar de alta las cuentas del sistema.
+          </div>
+        `
+        : '';
+
+      return `
+        <main class="login">
+          <section class="login-brand">
+            ${logo()}
+            <div class="hero">
+              <div class="eyebrow">UNIVERSIDAD POLITÉCNICA</div>
+              <h1>Tu acompañamiento académico, en un solo lugar.</h1>
+              <p>Plataforma centralizada de asesorías académicas con gestión de roles y notificaciones en Telegram.</p>
+            </div>
+            <div class="copyright">© 2026 Universidad Politécnica de San Luis Potosí.</div>
+          </section>
+
+          <section class="login-side">
+            <div class="login-wrap">
+              <div class="card login-card">
+                <div class="eyebrow">ACCESO AL SISTEMA</div>
+                <h2>Inicia sesión</h2>
+                <p>Ingresa con tus credenciales institucionales registradas.</p>
+
+                ${initialNotice}
+
+                <form onsubmit="handleAuth(event)">
+                  <label class="field">
+                    <span>Correo institucional</span>
+                    <input
+                      id="email"
+                      class="control"
+                      type="email"
+                      placeholder="${habilitado_usuarios ? 'correo@upslp.edu.mx' : 'admin@upslp.edu.mx'}"
+                      value="${!habilitado_usuarios ? 'admin@upslp.edu.mx' : ''}"
+                      required
+                    >
+                  </label>
+
+                  <label class="field">
+                    <span>Contraseña</span>
+                    <input
+                      id="password"
+                      class="control"
+                      type="password"
+                      placeholder="Ingresa tu contraseña"
+                      required
+                    >
+                  </label>
+
+                  <div id="login-error"></div>
+
+                  <button class="btn btn-primary btn-block">Iniciar sesión</button>
+                </form>
+              </div>
+            </div>
+          </section>
+        </main>
+      `;
+    }
+
+    function shell(content) {
+      const u = state.user;
+      const initials = u.nombre.split(' ').map(x => x[0]).join('').slice(0, 2).toUpperCase();
+      const titleInfo = titles[state.screen];
+      const activeNavKey = (state.screen === 'search' || state.screen === 'confirm') ? 'appointments' : state.screen;
+      const navButtons = nav[u.rol]
+        .map(n => `<button class="${activeNavKey === n[0] ? 'active' : ''}" onclick="setScreen('${n[0]}')">${n[1]}</button>`)
+        .join('');
+
+      return `
+        <div class="app">
+          <aside id="sidebar" class="sidebar">
+            ${logo()}
+            <div class="nav">
+              <div class="nav-label">${u.rol.toUpperCase()}</div>
+              ${navButtons}
+            </div>
+            <button class="logout" onclick="logout()">Cerrar sesión</button>
+          </aside>
+          <div class="page">
+            <header class="topbar">
+              <div>
+                <button class="menu-btn" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
+                <div><h1>${titleInfo[0]}</h1><p>${titleInfo[1]}</p></div>
+              </div>
+              <div class="profile">
+                <div><b>${u.nombre}</b><small>${u.carrera || u.correo}</small></div>
+                <span class="avatar">${initials}</span>
+              </div>
+            </header>
+            <main class="content">${content}</main>
+          </div>
+        </div>
+      `;
+    }
+
+    function appointmentsView() {
+      return shell(`
+        <div class="banner">
+          <p><b>Panel principal del alumno:</b> consulta el estado de tus asesorías o agenda una nueva sesión.</p>
+          <button class="btn btn-primary" onclick="state.subject=''; setScreen('search')">+ Nueva cita</button>
+        </div>
+        <div class="section-head">
+          <div><h2>Historial de citas</h2><p>Tus asesorías pendientes y atendidas</p></div>
+        </div>
+        <div class="card table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Materia</th><th>Asesor</th><th>Fecha / Hora</th><th>Tema</th><th>Estado</th><th>Acción</th></tr></thead>
+            <tbody>
+              ${myAppointments.length === 0 ? `
+                <tr><td colspan="6" style="text-align:center;color:var(--muted);padding:30px">Aún no tienes citas registradas. Haz clic en <b>+ Nueva cita</b> para reservar.</td></tr>
+              ` : myAppointments.map(c => `
+                <tr>
+                  <td><b>${c.materia}</b></td>
+                  <td>${c.asesor}</td>
+                  <td>${c.fecha} · ${c.hora_inicio}</td>
+                  <td>${c.tema}</td>
+                  <td><span class="status ${c.estado === 'Pendiente' ? 'pending' : c.estado === 'Atendida' ? 'done' : 'cancelled'}">${c.estado}</span></td>
+                  <td>${c.estado === 'Pendiente' ? `<button class="btn btn-danger" onclick="cancelCita(${c.id})">Cancelar</button>` : '—'}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      `);
+    }
+
+    function searchView() {
+      const subjects = [...new Set(schedules.map(s => s.subject))];
+      const teachers = [...new Set(schedules.filter(s => s.subject === state.subject).map(s => s.teacher))];
+      const items = schedules.filter(
+        s => s.subject === state.subject && (state.teacher === 'Todos los asesores' || s.teacher === state.teacher)
+      );
+
+      return shell(`
+        <div style="margin-bottom:18px">
+          <button class="btn btn-secondary" onclick="setScreen('appointments')">← Volver a Mis citas</button>
+        </div>
+        <div class="card filters">
+          <label class="field">
+            <span>Materia</span>
+            <select class="control" onchange="state.subject=this.value; state.teacher='Todos los asesores'; render()">
+              <option value="">Selecciona una materia</option>
+              ${subjects.map(x => `<option ${state.subject === x ? 'selected' : ''}>${x}</option>`).join('')}
+            </select>
+          </label>
+          <label class="field">
+            <span>Asesor</span>
+            <select class="control" ${!state.subject ? 'disabled' : ''} onchange="state.teacher=this.value; render()">
+              <option>Todos los asesores</option>
+              ${teachers.map(x => `<option ${state.teacher === x ? 'selected' : ''}>${x}</option>`).join('')}
+            </select>
+          </label>
+          <button class="btn btn-primary" onclick="setScreen('search')">Actualizar</button>
+        </div>
+        ${!state.subject ? `
+          <div class="card empty">
+            <div class="logo-mark" style="margin:auto">DA</div>
+            <h2>Elige una materia para ver disponibilidad</h2>
+            <p>Selecciona la asignatura en la que necesitas apoyo académico.</p>
+          </div>
+        ` : items.length === 0 ? `
+          <div class="card empty">
+            <h2>No hay horarios publicados</h2>
+            <p>Aún no existen bloques disponibles para esta materia.</p>
+          </div>
+        ` : `
+          <div class="grid">
+            ${items.map(s => {
+              const avail = Number(s.libres) > 0;
+              return `
+                <article class="card schedule ${avail ? '' : 'off'}">
+                  <span class="badge ${s.mode === 'En línea' ? 'purple' : ''}">${s.mode} · ${s.place}</span>
+                  <h3>${s.subject}</h3>
+                  <p>${s.teacher}</p>
+                  <div class="details">${s.date}<br>${s.start} — ${s.end} h · Cupo libre: ${s.libres}</div>
+                  <div class="schedule-foot">
+                    <span class="${avail ? 'available' : 'unavailable'}">${avail ? 'Disponible' : 'Cupo lleno (RN-01)'}</span>
+                    <button class="btn btn-primary" ${avail ? '' : 'disabled'} onclick="state.selected=${s.id}; setScreen('confirm')">
+                      ${avail ? 'Reservar' : 'Lleno'}
+                    </button>
+                  </div>
+                </article>
+              `;
+            }).join('')}
+          </div>
+        `}
+      `);
+    }
+
+    function confirmView() {
+      const s = schedules.find(x => Number(x.id) === Number(state.selected));
+      return shell(`
+        <section class="card summary">
+          <div class="summary-head"><div class="eyebrow">RESUMEN DE LA CITA</div><h2>${s.subject}</h2></div>
+          <div class="summary-body">
+            <div class="info-grid">
+              <div class="info"><small>Docente</small><b>${s.teacher}</b></div>
+              <div class="info"><small>Fecha</small><b>${s.date}</b></div>
+              <div class="info"><small>Horario</small><b>${s.start} — ${s.end} h</b></div>
+              <div class="info"><small>Modalidad / lugar</small><b>${s.mode} · ${s.place}</b></div>
+            </div>
+            <label class="field" style="margin-top:24px">
+              <span>Tema específico a tratar *</span>
+              <textarea id="topic" class="control" rows="4" placeholder="Describe tu duda..."></textarea>
+            </label>
+            <div id="topic-error"></div>
+            <div class="actions">
+              <button class="btn btn-secondary" onclick="setScreen('search')">Cancelar</button>
+              <button class="btn btn-primary" onclick="confirmBooking()">Confirmar reserva</button>
+            </div>
+          </div>
+        </section>
+      `);
+    }
+
+    async function confirmBooking() {
+      const tema = document.getElementById('topic').value.trim();
+      const res = await fetch(`${API}/citas.php`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ horario_id: state.selected, tema })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        document.getElementById('topic-error').innerHTML = `<div class="error">${data.error}</div>`;
+        return;
+      }
+      await setScreen('appointments');
+    }
+
+    async function cancelCita(id) {
+      if (!confirm('¿Confirmas cancelar esta cita? (Solo permitido hasta 1 hora antes)')) return;
+      const res = await fetch(`${API}/citas.php?id=${id}`, { method: 'DELETE' });
+      const data = await res.json();
+      if (!res.ok) {
+        alert(data.error);
+        return;
+      }
+      await setScreen('appointments');
+    }
+
+    function advisorView() {
+      const sesiones = advisorData.sesiones || [];
+      return shell(`
+        <div class="section-head">
+          <div><h2>Agenda del Asesor</h2><p>Publica horarios y registra asistencia</p></div>
+          <button class="btn btn-primary" onclick="openNewScheduleModal()">+ Publicar horario</button>
+        </div>
+        ${sesiones.length === 0 ? `
+          <div class="card empty">
+            <h2>No tienes horarios publicados</h2>
+            <p>Haz clic en <b>+ Publicar horario</b> para abrir disponibilidad a los alumnos.</p>
+          </div>
+        ` : sesiones.map(s => `
+          <article class="card session">
+            <div>
+              <h3>${s.alumno ? s.alumno : 'Horario disponible (sin reservar)'}</h3>
+              <p><b>${s.materia}</b> · ${s.fecha} (${s.inicio} - ${s.fin})<br>${s.tema ? 'Tema: ' + s.tema : ''}</p>
+              <button class="btn btn-danger" style="padding:6px 10px;font-size:11px" onclick="cancelarHorario(${s.horario_id})">Cancelar bloque</button>
+            </div>
+            ${s.cita_id ? `
+              <div class="session-side">
+                <b style="font-size:12px">Asistencia (${s.estado})</b>
+                <div class="inline" style="margin-top:8px">
+                  <input id="obs-${s.cita_id}" class="control" value="${s.observaciones || ''}" placeholder="Observaciones...">
+                  <button class="btn btn-primary" onclick="guardarAsistencia(${s.cita_id}, 'Atendida')">Asistió</button>
+                  <button class="btn btn-secondary" onclick="guardarAsistencia(${s.cita_id}, 'No asistió')">Faltó</button>
+                </div>
+              </div>
+            ` : ''}
+          </article>
+        `).join('')}
+      `);
+    }
+
+    function openNewScheduleModal() {
+      const materias = advisorData.materias || [];
+      document.getElementById('modal').innerHTML = `
+        <div class="modal-bg">
+          <div class="modal">
+            <h3>Publicar nuevo horario</h3>
+            <div class="modal-grid">
+              <label class="field full">
+                <span>Materia asignada</span>
+                <select id="nh-mat" class="control">
+                  ${materias.map(m => `<option value="${m.id}">${m.clave} - ${m.nombre}</option>`).join('')}
+                </select>
+              </label>
+
+              <label class="field">
+                <span>Fecha</span>
+                <input id="nh-fecha" type="date" class="control">
+              </label>
+
+              <label class="field">
+                <span>Modalidad</span>
+                <select id="nh-mod" class="control">
+                  <option>Presencial</option>
+                  <option>En línea</option>
+                </select>
+              </label>
+
+              <label class="field">
+                <span>Hora de inicio</span>
+                <input id="nh-ini" type="time" value="10:00" class="control">
+              </label>
+
+              <label class="field">
+                <span>Hora de fin</span>
+                <input id="nh-fin" type="time" value="10:30" class="control">
+              </label>
+
+              <label class="field">
+                <span>Cubículo o Enlace</span>
+                <input id="nh-lug" class="control" value="Cubículo B-204">
+              </label>
+
+              <label class="field">
+                <span>Cupo máximo</span>
+                <input id="nh-cupo" type="number" min="1" value="1" class="control">
+              </label>
+            </div>
+
+            <div class="actions" style="margin-top:22px">
+              <button class="btn btn-secondary" onclick="document.getElementById('modal').innerHTML=''">Cerrar</button>
+              <button class="btn btn-primary" onclick="guardarHorario()">Guardar horario</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    async function guardarHorario() {
+      const payload = {
+        accion: 'publicar',
+        materia_id: document.getElementById('nh-mat').value,
+        fecha: document.getElementById('nh-fecha').value,
+        hora_inicio: document.getElementById('nh-ini').value,
+        hora_fin: document.getElementById('nh-fin').value,
+        modalidad: document.getElementById('nh-mod').value,
+        lugar: document.getElementById('nh-lug').value,
+        cupo_maximo: document.getElementById('nh-cupo').value
+      };
+      const res = await fetch(`${API}/horarios.php`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok) return alert(data.error);
+      document.getElementById('modal').innerHTML = '';
+      await setScreen('advisor');
+    }
+
+    async function guardarAsistencia(citaId, estado) {
+      const obs = document.getElementById(`obs-${citaId}`).value;
+      await fetch(`${API}/horarios.php`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ accion: 'asistencia', cita_id: citaId, estado, observaciones: obs })
+      });
+      await setScreen('advisor');
+    }
+
+    async function cancelarHorario(horarioId) {
+      if (!confirm('¿Cancelar todo el bloque? Se notificará por Telegram a los alumnos inscritos.')) return;
+      await fetch(`${API}/horarios.php`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ accion: 'cancelar_horario', horario_id: horarioId })
+      });
+      await setScreen('advisor');
+    }
+
+    function accountsView() {
+      const isAsesor = state.accountType === 'Asesor';
+      return shell(`
+        <div class="card" style="padding:26px;margin-bottom:25px">
+          <div class="eyebrow">ALTA DE USUARIOS</div>
+          <h2 style="margin:6px 0 18px">Registrar nueva cuenta</h2>
+
+          <div class="tabs" style="margin-top:0">
+            <button class="tab ${!isAsesor ? 'active' : ''}" onclick="state.accountType='Alumno'; render()">Alta de Alumno</button>
+            <button class="tab ${isAsesor ? 'active' : ''}" onclick="state.accountType='Asesor'; render()">Alta de Asesor</button>
+          </div>
+
+          <form onsubmit="crearCuenta(event)" style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+            <label class="field">
+              <span>Nombre completo *</span>
+              <input id="acc-nombre" class="control" required placeholder="${isAsesor ? 'Ej. Dra. Laura Méndez' : 'Ej. Cristian Muñoz'}">
+            </label>
+
+            <label class="field">
+              <span>Correo institucional *</span>
+              <input id="acc-correo" type="email" class="control" required placeholder="${isAsesor ? 'laura.mendez@upslp.edu.mx' : '188344@upslp.edu.mx'}">
+            </label>
+
+            <label class="field">
+              <span>Carrera *</span>
+              <input id="acc-carrera" class="control" required placeholder="Ej. Ing. en Tecnologías de la Información">
+            </label>
+
+            ${isAsesor ? `
+              <label class="field">
+                <span>Materia asignada *</span>
+                <select id="acc-materia" class="control" required>
+                  <option value="">Selecciona una materia</option>
+                  ${adminData.materias.map(m => `<option value="${m.id}">${m.clave} - ${m.nombre}</option>`).join('')}
+                </select>
+              </label>
+            ` : ''}
+
+            <label class="field">
+              <span>Contraseña de acceso *</span>
+              <input id="acc-pass" type="text" class="control" value="123456" required>
+            </label>
+
+            <div style="grid-column:1 / -1">
+              <div id="acc-msg"></div>
+              <button class="btn btn-primary">Guardar cuenta de ${state.accountType}</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="section-head">
+          <div><h2>Cuentas registradas</h2><p>Una vez creadas, estos usuarios ya pueden iniciar sesión desde el login principal</p></div>
+        </div>
+        <div class="card table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Rol</th><th>Nombre</th><th>Correo institucional</th><th>Carrera</th><th>Materia (Asesor)</th></tr></thead>
+            <tbody>
+              ${adminData.usuarios.length === 0 ? `
+                <tr><td colspan="5" style="text-align:center;color:var(--muted);padding:25px">Aún no hay alumnos ni asesores dados de alta.</td></tr>
+              ` : adminData.usuarios.map(u => `
+                <tr>
+                  <td><span class="badge ${u.rol === 'Asesor' ? 'purple' : ''}">${u.rol}</span></td>
+                  <td><b>${u.nombre}</b></td>
+                  <td>${u.correo}</td>
+                  <td>${u.carrera || '—'}</td>
+                  <td>${u.materias_asignadas || '—'}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      `);
+    }
+
+    async function crearCuenta(event) {
+      event.preventDefault();
+      const payload = {
+        accion: 'crear_cuenta',
+        rol: state.accountType,
+        nombre: document.getElementById('acc-nombre').value.trim(),
+        correo: document.getElementById('acc-correo').value.trim(),
+        carrera: document.getElementById('acc-carrera').value.trim(),
+        password: document.getElementById('acc-pass').value,
+        materia_id: document.getElementById('acc-materia')?.value || 0
+      };
+
+      const res = await fetch(`${API}/admin.php`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        document.getElementById('acc-msg').innerHTML = `<div class="error">${data.error}</div>`;
+        return;
+      }
+
+      await setScreen('accounts');
+      document.getElementById('acc-msg').innerHTML = `<div class="notice">${data.mensaje}</div>`;
+    }
+
+    function adminView() {
+      return shell(`
+        <div class="admin-row">
+          <div class="card admin-filters">
+            <label class="field"><span>Fecha inicio</span><input id="f-inicio" class="control" type="date" value="2026-01-01"></label>
+            <label class="field"><span>Fecha fin</span><input id="f-fin" class="control" type="date" value="2026-12-31"></label>
+            <button class="btn btn-primary" onclick="setScreen('admin')">Filtrar</button>
+          </div>
+          <div class="card quick">
+            <b>Catálogo de materias</b>
+            <div style="margin-top:15px">
+              <button class="btn btn-primary btn-block" onclick="crearMateriaPrompt()">+ Registrar Nueva Materia</button>
+            </div>
+          </div>
+        </div>
+        <div class="card table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Materia</th><th>Asesor</th><th>Citas Totales</th><th>Atendidas</th></tr></thead>
+            <tbody>
+              ${adminData.reporte.length === 0 ? `
+                <tr><td colspan="4" style="text-align:center;color:var(--muted);padding:25px">Sin registros en el rango seleccionado.</td></tr>
+              ` : adminData.reporte.map(r => `
+                <tr><td><b>${r.materia}</b></td><td>${r.asesor}</td><td>${r.total_citas}</td><td>${r.atendidas}</td></tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      `);
+    }
+
+    async function crearMateriaPrompt() {
+      const clave = prompt('Clave de la materia (ej. FIS-101):');
+      const nombre = prompt('Nombre de la materia:');
+      if (!clave || !nombre) return;
+      const res = await fetch(`${API}/admin.php`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ accion: 'crear_materia', clave, nombre })
+      });
+      const data = await res.json();
+      if (!res.ok) return alert(data.error);
+      await setScreen('admin');
+    }
+
+    function telegramView() {
+      return shell(`
+        <div class="connect">
+          <div class="banner">
+            <p><b>Estado de vinculación</b><br>Usuario: ${state.user.nombre} (${state.user.rol})</p>
+            <span class="status ${state.telegram ? 'done' : 'pending'}">${state.telegram ? 'Cuenta vinculada' : 'Pendiente'}</span>
+          </div>
+          <div class="card connect-main">
+            <div class="eyebrow">VINCULACIÓN EN VIVO</div>
+            <h2>Envía este comando a tu bot en Telegram</h2>
+            <p style="color:var(--muted);font-size:13px">El código vence en 10 minutos y es de un solo uso (RN-07).</p>
+            <div class="code-box" style="margin:20px 0">
+              <span class="code">/vincular ${state.telegramCode}</span>
+              <button class="btn btn-secondary" onclick="navigator.clipboard.writeText('/vincular ${state.telegramCode}')">Copiar</button>
+            </div>
+            <button class="btn btn-primary btn-block" onclick="setScreen('telegram')">Verificar estado de vinculación</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function render() {
+      const root = document.getElementById('root');
+      if (state.screen === 'login') root.innerHTML = renderLogin();
+      else if (state.screen === 'appointments') root.innerHTML = appointmentsView();
+      else if (state.screen === 'search') root.innerHTML = searchView();
+      else if (state.screen === 'confirm') root.innerHTML = confirmView();
+      else if (state.screen === 'advisor') root.innerHTML = advisorView();
+      else if (state.screen === 'admin') root.innerHTML = adminView();
+      else if (state.screen === 'accounts') root.innerHTML = accountsView();
+      else root.innerHTML = telegramView();
+    }
+
+    checkSystemStatus();
+  </script>
+</body>
+</html>
