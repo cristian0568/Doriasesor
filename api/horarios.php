@@ -1,171 +1,116 @@
 <?php
-session_start();
-header('Content-Type: application/json; charset=utf-8');
+declare(strict_types=1);
 require_once __DIR__ . '/../config/db.php';
 
-if (!isset($_SESSION['user'])) {
-    http_response_code(401);
-    echo json_encode(['error' => 'No autenticado']);
-    exit;
+$user = require_user();
+$pdo = get_pdo();
+$action = $_GET['action'] ?? '';
+
+function parse_lugar_metadata(string $rawLugar): array {
+    $horaExacta = null;
+    $lugarLimpio = $rawLugar;
+
+    if (preg_match('/\[HORA_EXACTA=(\d{2}:\d{2}(?::\d{2})?)\]\s*/', $rawLugar, $m)) {
+        $horaExacta = strlen($m[1]) === 5 ? $m[1] . ':00' : $m[1];
+        $lugarLimpio = trim(str_replace($m[0], '', $rawLugar));
+    }
+
+    return [
+        'lugar' => $lugarLimpio !== '' ? $lugarLimpio : 'Cubículo de Asesorías',
+        'hora_exacta' => $horaExacta
+    ];
 }
 
-$pdo = getPDO();
-$user = $_SESSION['user'];
-$method = $_SERVER['REQUEST_METHOD'];
+if ($action === 'mis_horarios') {
+    $stmt = $pdo->prepare(
+        'SELECT id, asesor_id, dia_semana, hora_inicio, hora_fin, lugar, activo
+         FROM horarios WHERE asesor_id = ? AND activo = 1
+         ORDER BY dia_semana ASC, hora_inicio ASC'
+    );
+    $stmt->execute([(int)$user['id']]);
+    $rows = $stmt->fetchAll();
 
-if ($method === 'GET') {
-    $tipo = $_GET['tipo'] ?? 'alumno';
-
-    if ($tipo === 'alumno') {
-        $sql = "
-            SELECT h.id, m.nombre AS subject, u.nombre AS teacher, h.fecha AS date,
-                   TIME_FORMAT(h.hora_inicio, '%H:%i') AS start,
-                   TIME_FORMAT(h.hora_fin, '%H:%i') AS end,
-                   h.modalidad AS mode, h.lugar AS place, h.cupo_maximo,
-                   (h.cupo_maximo - (SELECT COUNT(*) FROM citas c WHERE c.horario_id = h.id AND c.estado = 'Pendiente')) AS libres
-            FROM horarios h
-            JOIN materias m ON h.materia_id = m.id
-            JOIN usuarios u ON h.asesor_id = u.id
-            WHERE h.estado = 'Activo' AND h.fecha >= CURDATE()
-            ORDER BY h.fecha ASC, h.hora_inicio ASC
-        ";
-        echo json_encode($pdo->query($sql)->fetchAll());
-        exit;
+    foreach ($rows as &$r) {
+        $meta = parse_lugar_metadata((string)$r['lugar']);
+        $r['lugar'] = $meta['lugar'];
+        $r['hora_exacta'] = $meta['hora_exacta'];
     }
 
-    if ($tipo === 'mis_citas') {
-        $stmt = $pdo->prepare("
-            SELECT c.id, m.nombre AS materia, u.nombre AS asesor, h.fecha,
-                   TIME_FORMAT(h.hora_inicio, '%H:%i') AS hora_inicio,
-                   TIME_FORMAT(h.hora_fin, '%H:%i') AS hora_fin,
-                   h.modalidad, h.lugar, c.tema, c.estado
-            FROM citas c
-            JOIN horarios h ON c.horario_id = h.id
-            JOIN materias m ON h.materia_id = m.id
-            JOIN usuarios u ON h.asesor_id = u.id
-            WHERE c.alumno_id = ?
-            ORDER BY h.fecha DESC, h.hora_inicio DESC
-        ");
-        $stmt->execute([$user['id']]);
-        echo json_encode($stmt->fetchAll());
-        exit;
-    }
-
-    if ($tipo === 'agenda_asesor' && $user['rol'] === 'Asesor') {
-        $stmt = $pdo->prepare("
-            SELECT h.id AS horario_id, m.nombre AS materia, h.fecha,
-                   TIME_FORMAT(h.hora_inicio, '%H:%i') AS inicio,
-                   TIME_FORMAT(h.hora_fin, '%H:%i') AS fin,
-                   h.modalidad, h.lugar, h.estado AS horario_estado,
-                   c.id AS cita_id, al.nombre AS alumno, c.tema, c.estado, c.observaciones
-            FROM horarios h
-            JOIN materias m ON h.materia_id = m.id
-            LEFT JOIN citas c ON c.horario_id = h.id AND c.estado != 'Cancelada'
-            LEFT JOIN usuarios al ON c.alumno_id = al.id
-            WHERE h.asesor_id = ? AND h.estado = 'Activo'
-            ORDER BY h.fecha ASC, h.hora_inicio ASC
-        ");
-        $stmt->execute([$user['id']]);
-        $sesiones = $stmt->fetchAll();
-
-        $matStmt = $pdo->prepare("
-            SELECT m.id, m.clave, m.nombre
-            FROM asesor_materia am
-            JOIN materias m ON am.materia_id = m.id
-            WHERE am.asesor_id = ?
-        ");
-        $matStmt->execute([$user['id']]);
-
-        echo json_encode([
-            'sesiones' => $sesiones,
-            'materias' => $matStmt->fetchAll()
-        ]);
-        exit;
-    }
+    json_out(['ok' => true, 'horarios' => $rows]);
 }
 
-if ($method === 'POST' && $user['rol'] === 'Asesor') {
-    $data = json_decode(file_get_contents('php://input'), true) ?? [];
-    $accion = $data['accion'] ?? '';
-
-    if ($accion === 'publicar') {
-        $materiaId = (int)($data['materia_id'] ?? 0);
-        $fecha     = $data['fecha'] ?? '';
-        $inicio    = $data['hora_inicio'] ?? '';
-        $fin       = $data['hora_fin'] ?? '';
-        $modalidad = $data['modalidad'] ?? 'Presencial';
-        $lugar     = trim($data['lugar'] ?? '');
-        $cupo      = max(1, (int)($data['cupo_maximo'] ?? 1));
-
-        if (!$materiaId || !$fecha || !$inicio || !$fin || !$lugar) {
-            http_response_code(400);
-            echo json_encode(['error' => 'Todos los campos del horario son obligatorios.']);
-            exit;
-        }
-        if ($fin <= $inicio) {
-            http_response_code(400);
-            echo json_encode(['error' => 'La hora de fin debe ser mayor a la hora de inicio.']);
-            exit;
-        }
-
-        $solape = $pdo->prepare("
-            SELECT COUNT(*) FROM horarios
-            WHERE asesor_id = ? AND fecha = ? AND estado = 'Activo'
-              AND (? < hora_fin AND ? > hora_inicio)
-        ");
-        $solape->execute([$user['id'], $fecha, $inicio, $fin]);
-        if ($solape->fetchColumn() > 0) {
-            http_response_code(409);
-            echo json_encode(['error' => 'RN-06: El horario se traslapa con otro bloque ya publicado en esa fecha.']);
-            exit;
-        }
-
-        $ins = $pdo->prepare("
-            INSERT INTO horarios (asesor_id, materia_id, fecha, hora_inicio, hora_fin, modalidad, lugar, cupo_maximo)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-        ");
-        $ins->execute([$user['id'], $materiaId, $fecha, $inicio, $fin, $modalidad, $lugar, $cupo]);
-        echo json_encode(['ok' => true]);
-        exit;
+if ($action === 'disponibles_por_materia') {
+    $materiaId = (int)($_GET['materia_id'] ?? 0);
+    if ($materiaId <= 0) {
+        json_out(['ok' => true, 'horarios' => []]);
     }
 
-    if ($accion === 'asistencia') {
-        $citaId = (int)$data['cita_id'];
-        $estado = $data['estado'];
-        $obs    = trim($data['observaciones'] ?? '');
+    $stmt = $pdo->prepare(
+        'SELECT h.id, h.asesor_id, u.nombre AS asesor_nombre, h.dia_semana, h.hora_inicio, h.hora_fin, h.lugar
+         FROM horarios h
+         INNER JOIN asesor_materias am ON am.asesor_id = h.asesor_id
+         INNER JOIN usuarios u ON u.id = h.asesor_id
+         WHERE am.materia_id = ? AND h.activo = 1 AND u.activo = 1
+         ORDER BY h.dia_semana ASC, h.hora_inicio ASC'
+    );
+    $stmt->execute([$materiaId]);
+    $rows = $stmt->fetchAll();
 
-        $upd = $pdo->prepare("UPDATE citas SET estado = ?, observaciones = ? WHERE id = ?");
-        $upd->execute([$estado, $obs, $citaId]);
-        echo json_encode(['ok' => true]);
-        exit;
+    foreach ($rows as &$r) {
+        $meta = parse_lugar_metadata((string)$r['lugar']);
+        $r['lugar'] = $meta['lugar'];
+        $r['hora_exacta'] = $meta['hora_exacta'];
     }
 
-    if ($accion === 'cancelar_horario') {
-        $horarioId = (int)$data['horario_id'];
-
-        $stmt = $pdo->prepare("
-            SELECT c.id, u.telegram_chat_id, m.nombre AS materia, h.fecha, TIME_FORMAT(h.hora_inicio, '%H:%i') AS inicio
-            FROM citas c
-            JOIN usuarios u ON c.alumno_id = u.id
-            JOIN horarios h ON c.horario_id = h.id
-            JOIN materias m ON h.materia_id = m.id
-            WHERE h.id = ? AND c.estado = 'Pendiente'
-        ");
-        $stmt->execute([$horarioId]);
-        $afectados = $stmt->fetchAll();
-
-        $pdo->prepare("UPDATE horarios SET estado = 'Cancelado' WHERE id = ? AND asesor_id = ?")->execute([$horarioId, $user['id']]);
-        $pdo->prepare("UPDATE citas SET estado = 'Cancelada' WHERE horario_id = ? AND estado = 'Pendiente'")->execute([$horarioId]);
-
-        foreach ($afectados as $af) {
-            if ($af['telegram_chat_id']) {
-                enviarTelegram(
-                    (int)$af['telegram_chat_id'],
-                    "⚠️ <b>Aviso de Doriasesor</b>\nTu asesoría de <b>{$af['materia']}</b> del <b>{$af['fecha']}</b> a las <b>{$af['inicio']}</b> fue cancelada por el docente."
-                );
-            }
-        }
-        echo json_encode(['ok' => true]);
-        exit;
-    }
+    json_out(['ok' => true, 'horarios' => $rows]);
 }
+
+if ($action === 'agregar') {
+    $raw = json_decode(file_get_contents('php://input'), true) ?: [];
+    $dia = (int)($raw['dia_semana'] ?? 0);
+    $ini = trim((string)($raw['hora_inicio'] ?? ''));
+    $fin = trim((string)($raw['hora_fin'] ?? ''));
+    $exacta = trim((string)($raw['hora_exacta'] ?? ''));
+    $lugar = trim((string)($raw['lugar'] ?? 'Cubículo de Asesorías'));
+
+    if ($dia < 1 || $dia > 6 || $ini === '' || $fin === '') {
+        json_out(['ok' => false, 'error' => 'Completa el día y el rango de horas.']);
+    }
+
+    $iniTime = strlen($ini) === 5 ? $ini . ':00' : $ini;
+    $finTime = strlen($fin) === 5 ? $fin . ':00' : $fin;
+
+    if ($finTime <= $iniTime) {
+        json_out(['ok' => false, 'error' => 'La hora de fin debe ser mayor que la hora de inicio.']);
+    }
+
+    $lugarFinal = $lugar !== '' ? $lugar : 'Cubículo de Asesorías';
+    if ($exacta !== '') {
+        $exactaTime = strlen($exacta) === 5 ? $exacta . ':00' : $exacta;
+        if ($exactaTime < $iniTime || $exactaTime > $finTime) {
+            json_out(['ok' => false, 'error' => 'La hora exacta debe estar dentro del rango de inicio y fin.']);
+        }
+        $lugarFinal = '[HORA_EXACTA=' . substr($exactaTime, 0, 5) . '] ' . $lugarFinal;
+    }
+
+    $stmt = $pdo->prepare(
+        'INSERT INTO horarios (asesor_id, dia_semana, hora_inicio, hora_fin, lugar, activo) VALUES (?, ?, ?, ?, ?, 1)'
+    );
+    $stmt->execute([(int)$user['id'], $dia, $iniTime, $finTime, $lugarFinal]);
+
+    json_out(['ok' => true, 'id' => (int)$pdo->lastInsertId()]);
+}
+
+if ($action === 'eliminar') {
+    $raw = json_decode(file_get_contents('php://input'), true) ?: [];
+    $id = (int)($raw['id'] ?? 0);
+    if ($id <= 0) {
+        json_out(['ok' => false, 'error' => 'ID inválido.']);
+    }
+
+    $stmt = $pdo->prepare('DELETE FROM horarios WHERE id = ? AND asesor_id = ?');
+    $stmt->execute([$id, (int)$user['id']]);
+    json_out(['ok' => true]);
+}
+
+json_out(['ok' => false, 'error' => 'Acción no válida'], 400);
