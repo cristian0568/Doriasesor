@@ -1,54 +1,54 @@
 <?php
-session_start();
-header('Content-Type: application/json; charset=utf-8');
+declare(strict_types=1);
 require_once __DIR__ . '/../config/db.php';
 
-if (!isset($_SESSION['user'])) {
-    http_response_code(401);
-    echo json_encode(['error' => 'No autenticado']);
-    exit;
-}
+$user = require_user();
+$pdo = get_pdo();
+$action = $_GET['action'] ?? 'estado';
 
-$pdo = getPDO();
-$userId = $_SESSION['user']['id'];
-$rol = $_SESSION['user']['rol'] ?? 'Alumno';
-
-$prefijos = [
-    'Alumno'        => 'UP-ALU-',
-    'Asesor'        => 'UP-ASE-',
-    'Administrador' => 'UP-ADM-'
-];
-$prefijoRol = $prefijos[$rol] ?? 'UP-USR-';
-
-function generarCodigoPorRol(PDO $pdo, int $userId, string $prefijo): string {
-    $codigo = $prefijo . random_int(1000, 9999);
-    $stmt = $pdo->prepare("UPDATE usuarios SET codigo_vinculacion = ?, codigo_expira = DATE_ADD(NOW(), INTERVAL 10 MINUTE) WHERE id = ?");
-    $stmt->execute([$codigo, $userId]);
-    return $codigo;
-}
-
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $codigo = generarCodigoPorRol($pdo, $userId, $prefijoRol);
-    echo json_encode(['codigo' => $codigo, 'rol' => $rol]);
-    exit;
-}
-
-$stmt = $pdo->prepare("SELECT telegram_chat_id, codigo_vinculacion FROM usuarios WHERE id = ?");
-$stmt->execute([$userId]);
+$stmt = $pdo->prepare(
+    'SELECT id, rol, telegram_chat_id, telegram_username, telegram_codigo, telegram_expira
+     FROM usuarios WHERE id = ? LIMIT 1'
+);
+$stmt->execute([(int)$user['id']]);
 $row = $stmt->fetch();
 
-if (!empty($row['telegram_chat_id'])) {
-    $_SESSION['user']['telegram_chat_id'] = $row['telegram_chat_id'];
+if (!$row) {
+    json_out(['ok' => false, 'error' => 'Usuario no encontrado'], 404);
 }
 
-$codigoActual = $row['codigo_vinculacion'] ?? '';
-
-if ($codigoActual === '' || !str_starts_with($codigoActual, $prefijoRol)) {
-    $codigoActual = generarCodigoPorRol($pdo, $userId, $prefijoRol);
+if ($action === 'desvincular') {
+    $upd = $pdo->prepare('UPDATE usuarios SET telegram_chat_id = NULL, telegram_username = NULL WHERE id = ?');
+    $upd->execute([(int)$user['id']]);
+    json_out(['ok' => true, 'vinculado' => false]);
 }
 
-echo json_encode([
+if ($action === 'generar') {
+    $rol = strtolower((string)$row['rol']);
+    $prefix = $rol === 'asesor' ? 'UP-ASE-' : ($rol === 'admin' ? 'UP-ADM-' : 'UP-ALU-');
+    $code = $prefix . strtoupper(bin2hex(random_bytes(3)));
+    $expira = (new DateTime('+10 minutes'))->format('Y-m-d H:i:s');
+
+    $upd = $pdo->prepare('UPDATE usuarios SET telegram_codigo = ?, telegram_expira = ? WHERE id = ?');
+    $upd->execute([$code, $expira, (int)$user['id']]);
+
+    json_out([
+        'ok' => true,
+        'vinculado' => !empty($row['telegram_chat_id']),
+        'username' => $row['telegram_username'] ?? '',
+        'codigo' => $code,
+        'expira' => $expira
+    ]);
+}
+
+$codigoVigente = null;
+if (!empty($row['telegram_codigo']) && !empty($row['telegram_expira']) && $row['telegram_expira'] > date('Y-m-d H:i:s')) {
+    $codigoVigente = (string)$row['telegram_codigo'];
+}
+
+json_out([
+    'ok' => true,
     'vinculado' => !empty($row['telegram_chat_id']),
-    'codigo'    => $codigoActual,
-    'rol'       => $rol
+    'username' => $row['telegram_username'] ?? '',
+    'codigo' => $codigoVigente
 ]);
