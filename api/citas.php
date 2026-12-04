@@ -1,126 +1,157 @@
 <?php
-session_start();
-header('Content-Type: application/json; charset=utf-8');
+declare(strict_types=1);
 require_once __DIR__ . '/../config/db.php';
 
-if (!isset($_SESSION['user']) || $_SESSION['user']['rol'] !== 'Alumno') {
-    http_response_code(403);
-    echo json_encode(['error' => 'Acceso exclusivo para alumnos.']);
-    exit;
+$user = require_user();
+$pdo = get_pdo();
+$action = $_GET['action'] ?? '';
+
+function extract_exacta(string $rawLugar): array {
+    $horaExacta = null;
+    $lugarLimpio = $rawLugar;
+    if (preg_match('/\[HORA_EXACTA=(\d{2}:\d{2}(?::\d{2})?)\]\s*/', $rawLugar, $m)) {
+        $horaExacta = strlen($m[1]) === 5 ? $m[1] . ':00' : $m[1];
+        $lugarLimpio = trim(str_replace($m[0], '', $rawLugar));
+    }
+    return [$lugarLimpio !== '' ? $lugarLimpio : 'Cubículo de Asesorías', $horaExacta];
 }
 
-$pdo = getPDO();
-$alumno = $_SESSION['user'];
-$method = $_SERVER['REQUEST_METHOD'];
+if ($action === 'catalogo') {
+    $materias = $pdo->query('SELECT id, clave, nombre FROM materias ORDER BY nombre ASC')->fetchAll();
+    json_out(['ok' => true, 'materias' => $materias]);
+}
 
-if ($method === 'POST') {
-    $data = json_decode(file_get_contents('php://input'), true) ?? [];
-    $horarioId = (int)($data['horario_id'] ?? 0);
-    $tema = trim($data['tema'] ?? '');
-
-    if (strlen($tema) < 5) {
-        http_response_code(400);
-        echo json_encode(['error' => 'RN-02: Debes especificar el tema a tratar (mínimo 5 caracteres).']);
-        exit;
+if ($action === 'listar') {
+    $rol = strtolower((string)$user['rol']);
+    if ($rol === 'asesor') {
+        $stmt = $pdo->prepare(
+            'SELECT c.id, c.fecha, c.hora_inicio, c.hora_fin, c.lugar, c.tema, c.estado,
+                    m.nombre AS materia_nombre,
+                    al.nombre AS alumno_nombre, al.matricula AS alumno_matricula
+             FROM citas c
+             INNER JOIN materias m ON m.id = c.materia_id
+             INNER JOIN usuarios al ON al.id = c.alumno_id
+             WHERE c.asesor_id = ?
+             ORDER BY c.fecha DESC, c.hora_inicio ASC'
+        );
+        $stmt->execute([(int)$user['id']]);
+    } else {
+        $stmt = $pdo->prepare(
+            'SELECT c.id, c.fecha, c.hora_inicio, c.hora_fin, c.lugar, c.tema, c.estado,
+                    m.nombre AS materia_nombre,
+                    as_u.nombre AS asesor_nombre
+             FROM citas c
+             INNER JOIN materias m ON m.id = c.materia_id
+             INNER JOIN usuarios as_u ON as_u.id = c.asesor_id
+             WHERE c.alumno_id = ?
+             ORDER BY c.fecha DESC, c.hora_inicio ASC'
+        );
+        $stmt->execute([(int)$user['id']]);
     }
 
-    $stmt = $pdo->prepare("
-        SELECT h.*, m.nombre AS materia_nombre, u.telegram_chat_id AS asesor_chat, u.nombre AS asesor_nombre
-        FROM horarios h
-        JOIN materias m ON h.materia_id = m.id
-        JOIN usuarios u ON h.asesor_id = u.id
-        WHERE h.id = ? AND h.estado = 'Activo'
-    ");
+    json_out(['ok' => true, 'citas' => $stmt->fetchAll()]);
+}
+
+if ($action === 'agendar') {
+    $raw = json_decode(file_get_contents('php://input'), true) ?: [];
+    $materiaId = (int)($raw['materia_id'] ?? 0);
+    $horarioId = (int)($raw['horario_id'] ?? 0);
+    $fecha = trim((string)($raw['fecha'] ?? ''));
+    $tema = trim((string)($raw['tema'] ?? ''));
+
+    if ($materiaId <= 0 || $horarioId <= 0 || $fecha === '' || $tema === '') {
+        json_out(['ok' => false, 'error' => 'Completa la fecha y el tema de la asesoría.']);
+    }
+
+    $stmt = $pdo->prepare('SELECT id, asesor_id, dia_semana, hora_inicio, hora_fin, lugar FROM horarios WHERE id = ? AND activo = 1');
     $stmt->execute([$horarioId]);
-    $horario = $stmt->fetch();
-
-    if (!$horario) {
-        http_response_code(404);
-        echo json_encode(['error' => 'El horario seleccionado no existe o fue cancelado.']);
-        exit;
+    $h = $stmt->fetch();
+    if (!$h) {
+        json_out(['ok' => false, 'error' => 'El bloque de horario ya no está disponible.']);
     }
 
-    $inicioTs = strtotime($horario['fecha'] . ' ' . $horario['hora_inicio']);
-    if (($inicioTs - time()) < 7200) {
-        http_response_code(400);
-        echo json_encode(['error' => 'RN-03: Las reservas deben realizarse con al menos 2 horas de anticipación.']);
-        exit;
+    $dt = DateTime::createFromFormat('Y-m-d', $fecha);
+    if (!$dt || $dt->format('Y-m-d') !== $fecha) {
+        json_out(['ok' => false, 'error' => 'Fecha inválida.']);
     }
 
-    $cntCitas = $pdo->prepare("SELECT COUNT(*) FROM citas WHERE alumno_id = ? AND estado = 'Pendiente'");
-    $cntCitas->execute([$alumno['id']]);
-    if ($cntCitas->fetchColumn() >= 3) {
-        http_response_code(400);
-        echo json_encode(['error' => 'RN-04: Ya cuentas con el máximo de 3 citas pendientes activas.']);
-        exit;
+    $diaFecha = (int)$dt->format('N'); // 1=Lunes..7=Domingo
+    if ($diaFecha !== (int)$h['dia_semana']) {
+        $dias = ['', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+        $esperado = $dias[(int)$h['dia_semana']] ?? 'el día indicado';
+        json_out(['ok' => false, 'error' => "La fecha elegida debe caer en {$esperado}."]);
     }
 
-    $dup = $pdo->prepare("SELECT COUNT(*) FROM citas WHERE horario_id = ? AND alumno_id = ? AND estado = 'Pendiente'");
-    $dup->execute([$horarioId, $alumno['id']]);
-    if ($dup->fetchColumn() > 0) {
-        http_response_code(400);
-        echo json_encode(['error' => 'Ya tienes una reserva activa en este mismo horario.']);
-        exit;
-    }
+    [$lugarLimpio, $horaExacta] = extract_exacta((string)$h['lugar']);
+    $horaIniCita = $horaExacta ?: (string)$h['hora_inicio'];
+    $horaFinCita = (string)$h['hora_fin'];
 
-    $ocupados = $pdo->prepare("SELECT COUNT(*) FROM citas WHERE horario_id = ? AND estado = 'Pendiente'");
-    $ocupados->execute([$horarioId]);
-    if ($ocupados->fetchColumn() >= $horario['cupo_maximo']) {
-        http_response_code(409);
-        echo json_encode(['error' => 'RN-01: El cupo para este horario ya está lleno.']);
-        exit;
-    }
+    $ins = $pdo->prepare(
+        'INSERT INTO citas (alumno_id, asesor_id, materia_id, horario_id, fecha, hora_inicio, hora_fin, lugar, tema, estado)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+    );
+    $ins->execute([
+        (int)$user['id'],
+        (int)$h['asesor_id'],
+        $materiaId,
+        $horarioId,
+        $fecha,
+        $horaIniCita,
+        $horaFinCita,
+        $lugarLimpio,
+        $tema,
+        'pendiente'
+    ]);
 
-    $ins = $pdo->prepare("INSERT INTO citas (horario_id, alumno_id, tema) VALUES (?, ?, ?)");
-    $ins->execute([$horarioId, $alumno['id'], $tema]);
-
-    if (!empty($horario['asesor_chat'])) {
-        enviarTelegram(
-            (int)$horario['asesor_chat'],
-            "📅 <b>Nueva asesoría reservada</b>\nAlumno: {$alumno['nombre']}\nMateria: {$horario['materia_nombre']}\nFecha: {$horario['fecha']} ({$horario['hora_inicio']})\nTema: " . htmlspecialchars($tema)
+    $uStmt = $pdo->prepare('SELECT telegram_chat_id FROM usuarios WHERE id = ?');
+    $uStmt->execute([(int)$h['asesor_id']]);
+    $asesorChat = $uStmt->fetchColumn();
+    if ($asesorChat) {
+        telegram_send_message(
+            (string)$asesorChat,
+            "📩 <b>Nueva solicitud de asesoría</b>\nAlumno: <b>{$user['nombre']}</b>\nFecha: {$fecha} (" . substr($horaIniCita, 0, 5) . ")\nTema: {$tema}"
         );
     }
 
-    echo json_encode(['ok' => true]);
-    exit;
+    json_out(['ok' => true, 'id' => (int)$pdo->lastInsertId()]);
 }
 
-if ($method === 'DELETE') {
-    $citaId = (int)($_GET['id'] ?? 0);
+if ($action === 'cambiar_estado') {
+    $raw = json_decode(file_get_contents('php://input'), true) ?: [];
+    $id = (int)($raw['id'] ?? 0);
+    $estado = strtolower(trim((string)($raw['estado'] ?? '')));
 
-    $stmt = $pdo->prepare("
-        SELECT c.*, h.fecha, h.hora_inicio, m.nombre AS materia_nombre, u.telegram_chat_id AS asesor_chat
-        FROM citas c
-        JOIN horarios h ON c.horario_id = h.id
-        JOIN materias m ON h.materia_id = m.id
-        JOIN usuarios u ON h.asesor_id = u.id
-        WHERE c.id = ? AND c.alumno_id = ? AND c.estado = 'Pendiente'
-    ");
-    $stmt->execute([$citaId, $alumno['id']]);
-    $cita = $stmt->fetch();
+    $permitidos = ['pendiente', 'confirmada', 'rechazada', 'cancelada', 'completada'];
+    if ($id <= 0 || !in_array($estado, $permitidos, true)) {
+        json_out(['ok' => false, 'error' => 'Solicitud o estado no válido.']);
+    }
 
+    $cStmt = $pdo->prepare('SELECT * FROM citas WHERE id = ? LIMIT 1');
+    $cStmt->execute([$id]);
+    $cita = $cStmt->fetch();
     if (!$cita) {
-        http_response_code(404);
-        echo json_encode(['error' => 'Cita no encontrada o ya procesada.']);
-        exit;
+        json_out(['ok' => false, 'error' => 'Cita no encontrada.']);
     }
 
-    $inicioTs = strtotime($cita['fecha'] . ' ' . $cita['hora_inicio']);
-    if (($inicioTs - time()) < 3600) {
-        http_response_code(400);
-        echo json_encode(['error' => 'RN-05: Solo puedes cancelar con al menos 1 hora de anticipación.']);
-        exit;
+    $upd = $pdo->prepare('UPDATE citas SET estado = ? WHERE id = ?');
+    $upd->execute([$estado, $id]);
+
+    $targetId = (int)$cita['alumno_id'];
+    if ($estado === 'cancelada' && (int)$user['id'] === (int)$cita['alumno_id']) {
+        $targetId = (int)$cita['asesor_id'];
     }
 
-    $pdo->prepare("UPDATE citas SET estado = 'Cancelada' WHERE id = ?")->execute([$citaId]);
-
-    if (!empty($cita['asesor_chat'])) {
-        enviarTelegram(
-            (int)$cita['asesor_chat'],
-            "❌ <b>Cita cancelada por el alumno</b>\nAlumno: {$alumno['nombre']}\nMateria: {$cita['materia_nombre']}\nFecha: {$cita['fecha']} ({$cita['hora_inicio']})"
+    $tStmt = $pdo->prepare('SELECT telegram_chat_id FROM usuarios WHERE id = ?');
+    $tStmt->execute([$targetId]);
+    $chatId = $tStmt->fetchColumn();
+    if ($chatId) {
+        telegram_send_message(
+            (string)$chatId,
+            "🔔 <b>Actualización de cita</b>\nFecha: {$cita['fecha']}\nEstado: <b>{$estado}</b>"
         );
     }
 
-    echo json_encode(['ok' => true]);
-    exit;
+    json_out(['ok' => true]);
 }
+
+json_out(['ok' => false, 'error' => 'Acción no válida'], 400);
