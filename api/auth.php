@@ -1,59 +1,75 @@
 <?php
-session_start();
-header('Content-Type: application/json; charset=utf-8');
+declare(strict_types=1);
 require_once __DIR__ . '/../config/db.php';
 
-$pdo = getPDO();
-$action = $_GET['action'] ?? '';
-$input = json_decode(file_get_contents('php://input'), true) ?? [];
+$action = $_GET['action'] ?? 'status';
+$pdo = get_pdo();
 
 if ($action === 'status') {
-    $asesores = (int)$pdo->query("SELECT COUNT(*) FROM usuarios WHERE rol = 'Asesor'")->fetchColumn();
-    $alumnos  = (int)$pdo->query("SELECT COUNT(*) FROM usuarios WHERE rol = 'Alumno'")->fetchColumn();
-    echo json_encode([
-        'asesores' => $asesores,
-        'alumnos'  => $alumnos,
-        'habilitado_usuarios' => ($asesores + $alumnos) > 0
+    $count = (int)$pdo->query('SELECT COUNT(*) FROM usuarios')->fetchColumn();
+    if ($count === 0) {
+        $adminPass = password_hash('admin1234', PASSWORD_BCRYPT);
+        $stmt = $pdo->prepare(
+            'INSERT INTO usuarios (rol, nombre, correo, matricula, password_hash, activo) VALUES (?, ?, ?, ?, ?, 1)'
+        );
+        $stmt->execute(['admin', 'Administrador UPSLP', 'admin@upslp.edu.mx', 'ADM-001', $adminPass]);
+        $count = 1;
+    }
+
+    json_out([
+        'ok' => true,
+        'has_users' => $count > 0,
+        'logged_in' => !empty($_SESSION['user']),
+        'user' => $_SESSION['user'] ?? null
     ]);
-    exit;
 }
 
 if ($action === 'login') {
-    $correo = trim(strtolower($input['correo'] ?? ''));
-    $pass   = $input['password'] ?? '';
+    $raw = json_decode(file_get_contents('php://input'), true) ?: [];
+    $correo = strtolower(trim((string)($raw['correo'] ?? '')));
+    $password = (string)($raw['password'] ?? '');
 
-    $stmt = $pdo->prepare("SELECT * FROM usuarios WHERE correo = ?");
+    if ($correo === '' || $password === '') {
+        json_out(['ok' => false, 'error' => 'Ingresa correo y contraseña.']);
+    }
+
+    $stmt = $pdo->prepare(
+        'SELECT id, rol, nombre, correo, matricula, password_hash, activo, telegram_chat_id, telegram_username
+         FROM usuarios WHERE LOWER(correo) = ? LIMIT 1'
+    );
     $stmt->execute([$correo]);
     $user = $stmt->fetch();
 
-    if (!$user || !password_verify($pass, $user['password_hash'])) {
-        http_response_code(401);
-        echo json_encode(['error' => 'Correo institucional o contraseña incorrectos.']);
-        exit;
+    if (!$user || !password_verify($password, (string)$user['password_hash'])) {
+        json_out(['ok' => false, 'error' => 'Credenciales inválidas.']);
     }
 
-    if ($user['rol'] !== 'Administrador') {
-        $totalCuentas = (int)$pdo->query("SELECT COUNT(*) FROM usuarios WHERE rol IN ('Alumno', 'Asesor')")->fetchColumn();
-        if ($totalCuentas === 0) {
-            http_response_code(403);
-            echo json_encode(['error' => 'El sistema aún no está habilitado para alumnos o asesores. El Administrador debe dar de alta las cuentas primero.']);
-            exit;
-        }
+    if ((int)$user['activo'] !== 1) {
+        json_out(['ok' => false, 'error' => 'Tu cuenta se encuentra inactiva.']);
     }
 
     unset($user['password_hash']);
     $_SESSION['user'] = $user;
-    echo json_encode($user);
-    exit;
+
+    json_out(['ok' => true, 'user' => $user]);
 }
 
 if ($action === 'logout') {
+    $_SESSION = [];
+    if (ini_get('session.use_cookies')) {
+        $params = session_get_cookie_params();
+        setcookie(
+            session_name(),
+            '',
+            time() - 42000,
+            $params['path'],
+            $params['domain'],
+            $params['secure'],
+            $params['httponly']
+        );
+    }
     session_destroy();
-    echo json_encode(['ok' => true]);
-    exit;
+    json_out(['ok' => true]);
 }
 
-if ($action === 'me') {
-    echo json_encode($_SESSION['user'] ?? null);
-    exit;
-}
+json_out(['ok' => false, 'error' => 'Acción no válida'], 400);
